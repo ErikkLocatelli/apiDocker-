@@ -1,0 +1,37 @@
+stages:
+  - build_and_push
+
+build_and_push_image:
+  stage: build_and_push
+  
+  # Usamos a imagem 'docker:latest' para ter os comandos 'docker'
+  image: docker:latest
+  
+  tags:
+    # Garante que este job só rode no runner que tagamos
+    - docker
+    
+  before_script:
+    # Faz o login no Registry interno do GitLab
+    # O GitLab Runner, por estar no mesmo Docker que o GitLab,
+    # pode ter dificuldade de achar 'localhost'. Usamos a URL interna do registry.
+    # $CI_REGISTRY_USER, $CI_REGISTRY_PASSWORD, $CI_REGISTRY são variáveis automáticas
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  
+  script:
+    # 1. Define o nome e a tag da imagem.
+    # $CI_REGISTRY_IMAGE é o nome completo do registry do projeto
+    # $CI_COMMIT_SHORT_SHA é o hash curto do commit (ex: a1b2c3d4)
+    - IMAGE_NAME_WITH_TAG="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - echo "Construindo imagem: $IMAGE_NAME_WITH_TAG"
+    
+    # 2. Constrói a imagem Docker
+    - docker build -t "$IMAGE_NAME_WITH_TAG" .
+    
+    # 3. Publica (push) a imagem para o GitLab Registry
+    - echo "Publicando imagem..."
+    - docker push "$IMAGE_NAME_WITH_TAG"
+  
+  # Regra: Rodar apenas em pushes/merges para a branch 'main'
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

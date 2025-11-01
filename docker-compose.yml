@@ -1,0 +1,19 @@
+version: '3.7'
+services:
+  gitlab:
+    image: 'gitlab/gitlab-ce:latest'
+    container_name: 'gitlab-server'
+    restart: always
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2222
+    ports:
+      - "80:80"       # Porta HTTP
+      - "443:443"     # Porta HTTPS (não usaremos agora, mas é bom mapear)
+      - "2222:22"     # Porta SSH (mapeada para 2222 para não conflitar com a do Windows)
+    volumes:
+      - './config:/etc/gitlab'
+      - './logs:/var/log/gitlab'
+      - './data:/var/opt/gitlab'
+    shm_size: '256m'
